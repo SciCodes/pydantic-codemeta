@@ -3,6 +3,8 @@
 UV ?= uv
 DIST_DIR ?= dist
 DC ?= docker compose
+UID ?= $(shell id -u)
+GID ?= $(shell id -g)
 CFFCONVERT_IMAGE ?= ghcr.io/scicodes/cffconvert:v2026.08
 CFF_FILE ?= CITATION.cff
 JSON_FILES ?= codemeta.json
@@ -51,10 +53,10 @@ publish-test: package
 	$(UV) run twine upload --repository testpypi $(DIST_DIR)/*
 
 docker-test:
-	$(DC) run --rm test
+	env UID="$(UID)" GID="$(GID)" $(DC) run --build --rm test
 
 docker-package:
-	$(DC) run --rm package
+	env UID="$(UID)" GID="$(GID)" $(DC) run --build --rm package
 
 cff-check:
 	docker run --rm -v "$(CURDIR)":/data -w /data $(CFFCONVERT_IMAGE) \
