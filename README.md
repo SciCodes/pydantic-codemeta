@@ -15,7 +15,7 @@ The package provides a typed representation of common CodeMeta and schema.org te
 ## Requirements
 
 - Python 3.11 or newer
-- Pydantic 2.x
+- Pydantic 2.8 or newer within the 2.x series
 
 ## Installation
 

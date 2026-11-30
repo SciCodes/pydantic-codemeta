@@ -9,6 +9,27 @@ rules and release process.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+### Added
+
+- A security policy with private vulnerability reporting through GitHub.
+
+### Changed
+
+- Require Pydantic 2.8 or newer within the 2.x series and test the minimum in CI.
+- Share date validation across schema.org and CodeMeta fields.
+- Refresh the dependency lockfile and remove unused direct dependencies.
+
+### Fixed
+
+- Accept multiple `Person` affiliations and preserve scalar and list forms
+  when round-tripping CodeMeta records.
+- Preserve subtype-specific JSON-LD fields such as `contentUrl` when serializing
+  models in relationships that accept a generic `CreativeWork`.
+- Run Docker Compose tests and package builds as the host user so generated
+  files have the correct ownership.
+
 ## [0.1.0] - 2026-09-09
 
 ### Added
