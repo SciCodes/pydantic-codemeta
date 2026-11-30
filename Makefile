@@ -60,7 +60,7 @@ docker-package:
 
 cff-check:
 	docker run --rm -v "$(CURDIR)":/data -w /data $(CFFCONVERT_IMAGE) \
-		cffconvert --validate --infile $(CFF_FILE)
+		--validate --infile "$(CFF_FILE)"
 
 cff-validate: cff-check
 
