@@ -45,6 +45,22 @@ def test_parse_full_fixture_with_multiple_authors() -> None:
     assert model.author[2].author.name == "Alex Doe"
 
 
+def test_repository_codemeta_round_trips_with_multiple_affiliations() -> None:
+    metadata_path = Path(__file__).resolve().parents[1] / "codemeta.json"
+    original = json.loads(metadata_path.read_text(encoding="utf-8"))
+
+    model = CodeMeta.from_jsonld(original)
+
+    assert isinstance(model.author, Person)
+    affiliations = model.author.affiliation
+    assert isinstance(affiliations, list)
+    assert len(affiliations) >= 2
+    assert all(isinstance(item, Organization) for item in affiliations)
+    payload = model.to_jsonld()
+    assert payload == original
+    assert CodeMeta.from_jsonld(payload) == model
+
+
 def test_property_value_identifier_is_supported() -> None:
     model = CodeMeta.from_jsonld(load_fixture("full_codemeta.json"))
 

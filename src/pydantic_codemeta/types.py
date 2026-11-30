@@ -89,7 +89,7 @@ class Person(Thing):
     email: str | None = None
     given_name: str | None = Field(None, alias="givenName")
     family_name: str | None = Field(None, alias="familyName")
-    affiliation: Organization | str | None = None
+    affiliation: Organization | str | list[Organization | str] | None = None
     contact_point: ContactPoint | list[ContactPoint] | None = Field(
         None, alias="contactPoint"
     )

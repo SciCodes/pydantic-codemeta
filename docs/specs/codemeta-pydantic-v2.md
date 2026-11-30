@@ -362,17 +362,22 @@ list input remains a list.
 
 ```python
 Agent = Person | Organization | Role | str
+Affiliation = Organization | str
+Identifier = PropertyValue | str
+Language = ComputerLanguage | str
+WorkReference = CreativeWork | str
 ```
 
-| Field                 | Scalar form        | Repeated form |
-| --------------------- | ------------------ | ------------- |
-| `programmingLanguage` | \`ComputerLanguage | str\`         |
-| `license`             | \`CreativeWork     | str\`         |
-| `identifier`          | \`PropertyValue    | str\`         |
-| `citation`            | \`CreativeWork     | str\`         |
-| `author`              | `Agent`            | `list[Agent]` |
-| `contributor`         | `Agent`            | `list[Agent]` |
-| `maintainer`          | `Agent`            | `list[Agent]` |
+| Field                 | Scalar form     | Repeated form         |
+| --------------------- | --------------- | --------------------- |
+| `programmingLanguage` | `Language`      | `list[Language]`      |
+| `license`             | `WorkReference` | `list[WorkReference]` |
+| `identifier`          | `Identifier`    | `list[Identifier]`    |
+| `citation`            | `WorkReference` | `list[WorkReference]` |
+| `author`              | `Agent`         | `list[Agent]`         |
+| `contributor`         | `Agent`         | `list[Agent]`         |
+| `maintainer`          | `Agent`         | `list[Agent]`         |
+| `Person.affiliation`  | `Affiliation`   | `list[Affiliation]`   |
 
 The external vocabulary ranges are narrower in two relevant ways:
 

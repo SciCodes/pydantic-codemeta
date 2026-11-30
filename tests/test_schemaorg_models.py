@@ -64,6 +64,34 @@ def test_nested_models_parse_from_jsonld() -> None:
     assert isinstance(model.author.contact_point, ContactPoint)
 
 
+@pytest.mark.parametrize(
+    "affiliation",
+    [
+        {"@type": "Organization", "name": "Example Lab"},
+        "https://example.org/lab",
+        [{"@type": "Organization", "name": "Example Lab"}],
+        [{"@type": "Organization", "name": "Example Lab"}, "https://example.org/lab"],
+    ],
+)
+def test_person_affiliation_round_trip_preserves_input_shape(
+    affiliation: object,
+) -> None:
+    original = {"@type": "Person", "affiliation": affiliation}
+    model = Person.from_jsonld(original)
+
+    payload = model.to_jsonld()
+    assert payload == original
+    assert Person.from_jsonld(payload) == model
+
+
+@pytest.mark.parametrize(
+    "affiliation", [[{"@type": "Person"}], [["https://example.org/lab"]]]
+)
+def test_person_affiliation_rejects_invalid_list_items(affiliation: object) -> None:
+    with pytest.raises(ValidationError, match="affiliation"):
+        Person.from_jsonld({"@type": "Person", "affiliation": affiliation})
+
+
 def test_jsonld_round_trip_preserves_unknown_fields() -> None:
     model = CodeMeta(
         name="Round Trip Tool",
