@@ -8,6 +8,7 @@ from typing import Annotated, Literal, TypeAlias
 from pydantic import (
     BeforeValidator,
     Field,
+    SerializeAsAny,
     StrictBool,
     StrictFloat,
     StrictInt,
@@ -135,21 +136,17 @@ class CreativeWork(Thing):
     sponsor: PartyField | None = None
     provider: PartyField | None = None
     producer: PartyField | None = None
-    license: CreativeWork | str | list[CreativeWork | str] | None = None
-    citation: (
+    license: _CreativeWorkReference = None
+    citation: SerializeAsAny[
         ScholarlyArticle
         | CreativeWork
         | str
         | list[ScholarlyArticle | CreativeWork | str]
         | None
-    ) = None
+    ] = None
     review: Review | str | None = None
-    is_part_of: CreativeWork | str | list[CreativeWork | str] | None = Field(
-        None, alias="isPartOf"
-    )
-    has_part: CreativeWork | str | list[CreativeWork | str] | None = Field(
-        None, alias="hasPart"
-    )
+    is_part_of: _CreativeWorkReference = Field(None, alias="isPartOf")
+    has_part: _CreativeWorkReference = Field(None, alias="hasPart")
     encoding: MediaObject | list[MediaObject] | None = None
     keywords: str | list[str] | None = None
     position: StrictInt | str | None = None
@@ -163,6 +160,11 @@ class CreativeWork(Thing):
         if value in _NON_CREATIVE_WORK_TYPES:
             raise ValueError(f"{value} is not a CreativeWork type")
         return value
+
+
+_CreativeWorkReference: TypeAlias = SerializeAsAny[
+    CreativeWork | str | list[CreativeWork | str] | None
+]
 
 
 class MediaObject(CreativeWork):
@@ -228,9 +230,7 @@ class SoftwareSourceCode(CreativeWork):
         None, alias="processorRequirements"
     )
     release_notes: str | list[str] | None = Field(None, alias="releaseNotes")
-    software_help: CreativeWork | str | list[CreativeWork | str] | None = Field(
-        None, alias="softwareHelp"
-    )
+    software_help: _CreativeWorkReference = Field(None, alias="softwareHelp")
     software_requirements: (
         SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
     ) = Field(None, alias="softwareRequirements")

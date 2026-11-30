@@ -10,6 +10,7 @@ from pydantic_codemeta import (
     ContactPoint,
     CreativeWork,
     DataFeed,
+    MediaObject,
     Organization,
     Person,
     PostalAddress,
@@ -177,6 +178,23 @@ def test_unknown_creative_work_subtype_round_trips_as_generic_work() -> None:
 
     assert type(work) is CreativeWork
     assert work.to_jsonld()["@type"] == "WebApplication"
+
+
+@pytest.mark.parametrize(
+    "field", ["hasPart", "isPartOf", "license", "citation", "softwareHelp"]
+)
+@pytest.mark.parametrize("repeated", [False, True])
+def test_creative_work_relationship_preserves_subclass_fields(
+    field: str, repeated: bool
+) -> None:
+    content_url = "https://example.org/media"
+    media = MediaObject(content_url=content_url)
+    model = CodeMeta(**{field: [media] if repeated else media})
+
+    payload = model.to_jsonld()
+    expected = {"@type": "MediaObject", "contentUrl": content_url}
+    assert payload[field] == ([expected] if repeated else expected)
+    assert CodeMeta.from_jsonld(payload).to_jsonld() == payload
 
 
 def test_scholarly_article_remains_known_citation_subtype() -> None:
