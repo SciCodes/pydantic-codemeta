@@ -33,8 +33,9 @@ plus the JSON-LD serialization contracts documented in
 A change is **breaking** when it does any of the following:
 
 - Removes or renames a name in `__all__`.
-- Changes the type, requiredness, or JSON-LD alias of a declared model field.
-- Changes the accepted input shape or rejected values for `from_jsonld()`.
+- Changes the Python value produced for an existing input, the requiredness,
+  or the JSON-LD alias of a declared model field.
+- Rejects a previously accepted `from_jsonld()` input.
 - Changes the output of `to_jsonld()` for a model that previously round-tripped.
 - Removes or changes the meaning of a `model_config` option that callers rely
   on (for example `extra="allow"` or `populate_by_name`).
@@ -66,30 +67,29 @@ of the labels `alpha`, `beta`, or `rc`:
 - `0.2.0-beta.1` — feature-complete pending feedback.
 - `0.2.0-rc.1` — release candidate; promoted to `0.2.0` if no defects surface.
 
-Pre-releases are published to TestPyPI first, then PyPI. A pre-release never
-becomes `latest` on PyPI until the `-<label>` suffix is dropped.
-
-Use `make release-test` to rehearse a TestPyPI release end-to-end:
-
-```bash
-make release-test   # clean, test, package, check, upload to TestPyPI
-make smoke-test      # install from TestPyPI and import in an isolated env
-```
+Publish pre-releases to TestPyPI first using the
+[rehearsal instructions](../../CONTRIBUTING.md#testpypi-rehearsal), then
+publish the GitHub Release with the pre-release flag set.
 
 ## Release process
 
 1. Decide the next version following the rules above.
-1. Update `version` in `pyproject.toml` to the new version.
-1. Add a `CHANGELOG.md` entry under the new version with a release date.
-1. Run `make release-check` to verify version consistency and a clean tree.
-1. Run `make test` and `make package` and confirm `make check` passes.
-1. Commit the version bump and changelog entry.
-1. Tag the commit as `vX.Y.Z` (for example `v0.2.0`) and push the tag.
-1. Create a GitHub Release from the tag. The release workflow builds the
-   container image and publishes the package to PyPI.
-1. Confirm the published artifact matches the tag.
+1. Update `version` in `pyproject.toml`, `CITATION.cff`, and `codemeta.json`.
+   Sync the runtime requirements in `codemeta.json` and run `uv lock`.
+1. Add a dated `CHANGELOG.md` entry for the new version.
+1. Run `make release-check` to check the version format, changelog entry, and
+   local tag availability. Run `uv lock --check`, `make test check json-check`,
+   and `make cff-check`.
+1. Commit the release files, push or merge to `main`, and wait for CI to pass.
+1. Confirm the working tree is clean, tag the tested commit as `vX.Y.Z`
+   (for example `v0.2.0`), and push the tag.
+1. Publish a GitHub Release for the tag. The release workflow publishes the
+   package to PyPI through Trusted Publishing and pushes the image to GHCR.
+1. Verify the version on PyPI and smoke-test an install of that exact version
+   in a fresh environment.
 
-`make release` performs steps 6 and 7 after `make release-check` passes.
+`make release` stages `pyproject.toml` and `CHANGELOG.md` automatically. Use
+an explicit release commit to include the lockfile and citation metadata.
 
 ## Backwards compatibility commitments
 

@@ -2,15 +2,13 @@
 
 Pydantic v2 models for parsing, validating, and serializing [CodeMeta](https://codemeta.github.io/) JSON-LD metadata, with typed Python APIs and round-trip preservation of unknown properties.
 
-The package provides a typed representation of common CodeMeta and schema.org terms while preserving unknown JSON-LD properties during round trips.
-
 ## Features
 
 - Typed CodeMeta and schema.org models built on Pydantic v2
 - JSON-LD aliases such as `@context`, `@type`, and `codeRepository`
 - Preservation of unknown JSON-compatible properties
 - Explicit legacy CodeMeta migration without implicit document rewriting
-- Typed CodeMeta 3.0 models with strict @context validation
+- `CodeMetaV3` for strict validation of the CodeMeta 3.0 context
 
 ## Requirements
 
@@ -49,7 +47,9 @@ CodeMeta and schema.org aliases.
 
 ### Parsing Behavior
 
-- `CodeMeta.from_jsonld()` validates canonical CodeMeta 3.0 without rewriting it.
+- `CodeMeta.from_jsonld()` preserves the supplied `@context` and defaults to
+  CodeMeta 3.0 when it is omitted. `CodeMetaV3.from_jsonld()` requires the
+  CodeMeta 3.0 context when one is supplied.
 - `CodeMeta.from_legacy_jsonld()` explicitly migrates supported legacy forms.
 - Unknown JSON-compatible properties survive parse and serialization round trips.
 
@@ -64,15 +64,15 @@ Install [uv](https://docs.astral.sh/uv/), then create the development
 environment and run the test suite:
 
 ```bash
-uv sync
-uv run python -m pytest -q -s
+uv sync --locked
+uv run --locked python -m pytest -q -s
 ```
 
 Build and validate the distribution artifacts:
 
 ```bash
 uv build
-uv run twine check dist/*
+uv run --locked twine check dist/*
 ```
 
 Docker-based checks are also available:
@@ -84,31 +84,9 @@ make docker-package
 
 ## TestPyPI rehearsal
 
-A full TestPyPI rehearsal builds, validates, and uploads the package without
-touching production PyPI. Configure `~/.pypirc` with TestPyPI credentials:
-
-```ini
-[testpypi]
-username = __token__
-password = pypi-<your-testpypi-token>
-```
-
-Then run:
-
-```bash
-make release-test
-```
-
-This runs `clean`, `test`, `package`, `check`, and `publish-test` (uploads to
-TestPyPI). After uploading, verify the package installs from TestPyPI:
-
-```bash
-make smoke-test
-```
-
-Production PyPI releases are published by the GitHub Actions release workflow
-using PyPI Trusted Publishing. Do not use `make publish` for production
-releases.
+See the [TestPyPI rehearsal instructions](https://github.com/SciCodes/pydantic-codemeta/blob/main/CONTRIBUTING.md#testpypi-rehearsal)
+for setup and smoke testing. Publishing a GitHub Release triggers the
+production PyPI upload through Trusted Publishing.
 
 ## Contributing
 

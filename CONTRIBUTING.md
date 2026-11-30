@@ -16,10 +16,10 @@ Clone the repository and create the development environment:
 ```bash
 git clone https://github.com/SciCodes/pydantic-codemeta.git
 cd pydantic-codemeta
-uv sync
+uv sync --locked
 ```
 
-This installs the package with all development and test dependencies.
+This installs the package and its `dev` dependency group, which includes pytest.
 
 ## Running tests
 
@@ -53,19 +53,19 @@ make cff-check
 
 ## Building and checking distributions
 
-Build the source and wheel distributions:
+Build and validate the source and wheel distributions:
 
 ```bash
-make package
 make check
 ```
 
-`make check` runs `twine check` on the built artifacts in `dist/`.
+`make check` builds both artifacts and runs `twine check` on `dist/`.
 
 ## TestPyPI rehearsal
 
-Before a production release, rehearse the release on TestPyPI. Configure
-`~/.pypirc` with your TestPyPI API token:
+Rehearse pre-releases on TestPyPI before publishing them to PyPI. The same
+rehearsal is available for stable releases. Configure `~/.pypirc` with your
+TestPyPI API token:
 
 ```ini
 [testpypi]
@@ -79,8 +79,8 @@ Then run the full rehearsal:
 make release-test
 ```
 
-This runs `clean`, `test`, `package`, `check`, and `publish-test` (uploads to
-TestPyPI). Verify the published package installs from TestPyPI:
+This runs the tests, builds and validates the distributions, and uploads them
+to TestPyPI. Verify the published package installs from TestPyPI:
 
 ```bash
 make smoke-test
@@ -123,18 +123,9 @@ version. After `1.0.0`, breaking changes require a major version bump.
 
 ## Releases
 
-Production releases are published by the GitHub Actions release workflow using
-PyPI Trusted Publishing. Do not use `make publish` for production releases.
-
-The release process:
-
-1. Update `version` in `pyproject.toml`.
-1. Add a `CHANGELOG.md` entry for the new version.
-1. Run `make release-check` to verify the version and changelog.
-1. Run `make test` and `make check`.
-1. Commit, tag as `vX.Y.Z`, and push.
-1. Create a GitHub Release from the tag. The release workflow builds the
-   container image and publishes the package to PyPI.
+Follow the [release checklist](docs/specs/release-policy.md#release-process)
+to prepare and verify the release. Publishing the GitHub Release triggers
+the package upload to PyPI and the container build and push to GHCR.
 
 ## License
 

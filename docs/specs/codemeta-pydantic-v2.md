@@ -335,6 +335,11 @@ When a relationship union contains a more specific implemented class and the
 input type matches it, the parser should use that class. Otherwise it may use
 the `CreativeWork` fallback unless the type is known to be incompatible.
 
+When a relationship accepting `CreativeWork` contains a subclass instance,
+`to_jsonld()` must emit its subclass fields. For example, a `MediaObject`
+assigned to `hasPart` retains `contentUrl`. On reparse, the relationship's
+declared types still determine the Python model type.
+
 A type is known to be incompatible when it names an implemented concrete
 class that does not inherit from `CreativeWork`. Examples include `Person`,
 `Organization`, `Role`, `ContactPoint`, `PostalAddress`, `PropertyValue`, and
@@ -379,13 +384,15 @@ WorkReference = CreativeWork | str
 | `maintainer`          | `Agent`         | `list[Agent]`         |
 | `Person.affiliation`  | `Affiliation`   | `list[Affiliation]`   |
 
-The external vocabulary ranges are narrower in two relevant ways:
+Several fields accept a wider range than the external vocabulary defines.
 
 - CodeMeta lists `Organization | Person` for `author` and `contributor`, and
   `Person` for `maintainer`.
 - CodeMeta uses `CreativeWork | URL` for `license` and `citation`,
   `ComputerLanguage | Text` for `programmingLanguage`, and
   `PropertyValue | URL` for `identifier`.
+- Schema.org specifies `Organization` for `Person.affiliation`. The package
+  also accepts strings as references.
 
 Accepting `Role` in contributor-style fields and accepting `str` for text,
 URLs, compact IRIs, or unresolved references are package choices. They do not
