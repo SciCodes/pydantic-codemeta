@@ -24,8 +24,6 @@ MAJOR.MINOR.PATCH[-prerelease][+build]
   unstable releases and sort before the release they modify.
 - Build metadata (`+build`, `+sha.abc123`) is ignored for precedence.
 
-[semver]: https://semver.org/spec/v2.0.0.html
-
 ## Public API boundary
 
 The public API is the set of names exported through `pydantic_codemeta.__all__`
@@ -81,15 +79,15 @@ make smoke-test      # install from TestPyPI and import in an isolated env
 ## Release process
 
 1. Decide the next version following the rules above.
-2. Update `version` in `pyproject.toml` to the new version.
-3. Add a `CHANGELOG.md` entry under the new version with a release date.
-4. Run `make release-check` to verify version consistency and a clean tree.
-5. Run `make test` and `make package` and confirm `make check` passes.
-6. Commit the version bump and changelog entry.
-7. Tag the commit as `vX.Y.Z` (for example `v0.2.0`) and push the tag.
-8. Create a GitHub Release from the tag. The release workflow builds the
+1. Update `version` in `pyproject.toml` to the new version.
+1. Add a `CHANGELOG.md` entry under the new version with a release date.
+1. Run `make release-check` to verify version consistency and a clean tree.
+1. Run `make test` and `make package` and confirm `make check` passes.
+1. Commit the version bump and changelog entry.
+1. Tag the commit as `vX.Y.Z` (for example `v0.2.0`) and push the tag.
+1. Create a GitHub Release from the tag. The release workflow builds the
    container image and publishes the package to PyPI.
-9. Confirm the published artifact matches the tag.
+1. Confirm the published artifact matches the tag.
 
 `make release` performs steps 6 and 7 after `make release-check` passes.
 
@@ -106,3 +104,5 @@ preserve:
 
 A release that needs to break any of these bumps the major version (or the
 minor version while `0.x`).
+
+[semver]: https://semver.org/spec/v2.0.0.html
