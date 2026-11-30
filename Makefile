@@ -13,7 +13,7 @@ SMOKE_VERSION ?= $(VERSION)
 
 help:
 	@echo "Common targets:"
-	@echo "  make sync         - install project + test and dev groups with uv"
+	@echo "  make sync         - install the project and its dev group with uv"
 	@echo "  make test         - run test suite locally"
 	@echo "  make clean        - remove local build/test artifacts"
 	@echo "  make package      - build source and wheel distributions"
@@ -107,7 +107,7 @@ release-test: clean test package check publish-test
 
 smoke-test:
 	@echo "Installing pydantic-codemeta==$(SMOKE_VERSION) from TestPyPI..."
-	UV_INDEX_URL="https://test.pypi.org/simple/" \
-	UV_EXTRA_INDEX_URL="https://pypi.org/simple/" \
-	$(UV) run --no-project --with "pydantic-codemeta==$(SMOKE_VERSION)" \
+	$(UV) run --no-project --isolated --index https://test.pypi.org/simple/ \
+		--default-index https://pypi.org/simple/ \
+		--with "pydantic-codemeta==$(SMOKE_VERSION)" \
 		python -c "from pydantic_codemeta import CodeMeta; print('smoke test OK:', CodeMeta.__name__)"
