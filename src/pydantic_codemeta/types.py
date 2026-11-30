@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal, TypeAlias
+from typing import Annotated, Literal, TypeAlias
 
-from pydantic import Field, StrictBool, StrictFloat, StrictInt, field_validator
+from pydantic import (
+    BeforeValidator,
+    Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    field_validator,
+)
 
 from .base import JsonLdContext, PropertyValue, RawJsonObject, Thing
 
@@ -25,6 +32,11 @@ def _parse_iso_date(value: object) -> date | str | None:
         return date.fromisoformat(value)
     except ValueError:
         return value
+
+
+_DateOrString: TypeAlias = Annotated[
+    date | str | None, BeforeValidator(_parse_iso_date)
+]
 
 
 _NON_CREATIVE_WORK_TYPES = {
@@ -88,14 +100,9 @@ class Role(Thing):
 
     type: Literal["Role"] = Field("Role", alias="@type")
     role_name: str | None = Field(None, alias="roleName")
-    start_date: date | str | None = Field(None, alias="startDate")
-    end_date: date | str | None = Field(None, alias="endDate")
+    start_date: _DateOrString = Field(None, alias="startDate")
+    end_date: _DateOrString = Field(None, alias="endDate")
     author: Person | Organization | str | None = None
-
-    @field_validator("start_date", "end_date", mode="before")
-    @classmethod
-    def parse_role_dates(cls, value: object) -> date | str | None:
-        return _parse_iso_date(value)
 
 
 class ComputerLanguage(Thing):
@@ -146,14 +153,9 @@ class CreativeWork(Thing):
     encoding: MediaObject | list[MediaObject] | None = None
     keywords: str | list[str] | None = None
     position: StrictInt | str | None = None
-    date_created: date | str | None = Field(None, alias="dateCreated")
-    date_modified: date | str | None = Field(None, alias="dateModified")
-    date_published: date | str | None = Field(None, alias="datePublished")
-
-    @field_validator("date_created", "date_modified", "date_published", mode="before")
-    @classmethod
-    def parse_dates(cls, value: object) -> date | str | None:
-        return _parse_iso_date(value)
+    date_created: _DateOrString = Field(None, alias="dateCreated")
+    date_modified: _DateOrString = Field(None, alias="dateModified")
+    date_published: _DateOrString = Field(None, alias="datePublished")
 
     @field_validator("type")
     @classmethod
@@ -252,7 +254,7 @@ class SoftwareSourceCode(CreativeWork):
         None, alias="continuousIntegration"
     )
     development_status: str | None = Field(None, alias="developmentStatus")
-    embargo_end_date: date | str | None = Field(None, alias="embargoEndDate")
+    embargo_end_date: _DateOrString = Field(None, alias="embargoEndDate")
     funding: str | list[str] | None = None
     has_source_code: (
         SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
@@ -268,11 +270,6 @@ class SoftwareSourceCode(CreativeWork):
     software_suggestions: (
         SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
     ) = Field(None, alias="softwareSuggestions")
-
-    @field_validator("embargo_end_date", mode="before")
-    @classmethod
-    def parse_embargo_date(cls, value: object) -> date | str | None:
-        return _parse_iso_date(value)
 
 
 class SoftwareApplication(CreativeWork):
