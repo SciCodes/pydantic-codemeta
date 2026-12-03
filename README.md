@@ -8,7 +8,7 @@ Pydantic v2 models for parsing, validating, and serializing [CodeMeta](https://c
 - JSON-LD aliases such as `@context`, `@type`, and `codeRepository`
 - Preservation of unknown JSON-compatible properties
 - Explicit legacy CodeMeta migration without implicit document rewriting
-- `CodeMetaV3` for strict validation of the CodeMeta 3.0 context
+- `CodeMetaV3` and `CodeMetaV4` for version-specific context validation
 
 ## Requirements
 
@@ -48,9 +48,13 @@ CodeMeta and schema.org aliases.
 ### Parsing Behavior
 
 - `CodeMeta.from_jsonld()` preserves the supplied `@context` and defaults to
-  CodeMeta 3.0 when it is omitted. `CodeMetaV3.from_jsonld()` requires the
-  CodeMeta 3.0 context when one is supplied.
-- `CodeMeta.from_legacy_jsonld()` explicitly migrates supported legacy forms.
+  CodeMeta 3.0 when it is omitted.
+- Use `CodeMetaV4.from_jsonld(document)` to validate and serialize a CodeMeta
+  4.0 record. `CodeMetaV4` and `CodeMetaV3` default to their versioned contexts
+  and require an exact match when a context is supplied.
+- The v3 compatibility constructor `from_legacy_jsonld()` is deprecated and
+  will be removed in a future release. Apply any needed rewrites before
+  calling `from_jsonld()`.
 - Unknown JSON-compatible properties survive parse and serialization round trips.
 
 See the

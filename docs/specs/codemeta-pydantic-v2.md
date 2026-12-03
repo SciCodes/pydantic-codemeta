@@ -21,8 +21,11 @@ serializer, extra-property handling, or basic class hierarchy.
 
 The following external sources define facts used by this specification:
 
-- [CodeMeta 3.0 terms](https://w3id.org/codemeta/3.0) define the current
-  property names and value ranges.
+- The [CodeMeta 3.0 context](https://github.com/codemeta/codemeta/blob/3.0/codemeta.jsonld)
+  and the tagged [CodeMeta 4.0 context](https://github.com/codemeta/codemeta/blob/4.0/codemeta.jsonld)
+  define the compact JSON-LD terms and their IRI mappings for each version.
+  The tagged [4.0 vocabulary definitions](https://github.com/codemeta/codemeta/blob/4.0/codemeta_all.jsonld)
+  and schema.org define vocabulary ranges.
 - [The schema.org data model](https://schema.org/docs/datamodel.html) states
   that properties may have multiple values and that JSON-LD represents those
   values as arrays.
@@ -35,8 +38,6 @@ CodeMeta and schema.org define vocabulary semantics. This document separately
 defines package choices such as Python unions, accepted scalar/list forms,
 and tolerant string references. Those package choices are normative for this
 library even when they are broader than a vocabulary range.
-
-No requirement in this document predicts CodeMeta v4 terms.
 
 ## Scope
 
@@ -75,7 +76,8 @@ SoftwareSourceCode
     |
  CodeMeta
     |
-CodeMetaV3
+    +-- CodeMetaV3
+    +-- CodeMetaV4
 ```
 
 `SchemaOrgBase` provides common validation, aliases, extra-property storage,
@@ -83,8 +85,8 @@ and JSON-LD helpers. `Thing`, `CreativeWork`, and `SoftwareSourceCode` are
 stable information-model classes. They are not tied to one CodeMeta release.
 
 `CodeMeta` is the open document model. It defaults to the CodeMeta 3.0 context
-but accepts other supported context values. `CodeMetaV3` specializes
-`CodeMeta` by requiring the CodeMeta 3.0 context.
+but accepts other supported context values. `CodeMetaV3` and `CodeMetaV4`
+specialize `CodeMeta` with their respective versioned contexts.
 
 Other concrete schema.org classes may inherit from `Thing` or `CreativeWork`
 where that relationship is semantically correct. Python inheritance need not
@@ -114,8 +116,10 @@ The public model inventory is:
 - `ScholarlyArticle`
 - `SoftwareSourceCode`
 - `SoftwareApplication`
+- `WebApplication`
 - `CodeMeta`
 - `CodeMetaV3`
+- `CodeMetaV4`
 
 `VersionedLanguage` is not a CodeMeta or schema.org type and must not be part
 of this inventory. An unfamiliar property such as `version` on a
@@ -154,18 +158,43 @@ specification update.
 | `ScholarlyArticle`    | no fields beyond `CreativeWork`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `SoftwareSourceCode`  | `@context`, `codeRepository`, `programmingLanguage`, `runtimePlatform`, `targetProduct`, `applicationCategory`, `applicationSubCategory`, `downloadUrl`, `fileSize`, `installUrl`, `memoryRequirements`, `operatingSystem`, `permissions`, `processorRequirements`, `releaseNotes`, `softwareHelp`, `softwareRequirements`, `softwareVersion`, `storageRequirements`, `fileFormat`, `isAccessibleForFree`, `version`, `supportingData`, `maintainer`, `buildInstructions`, `continuousIntegration`, `developmentStatus`, `embargoEndDate`, `funding`, `hasSourceCode`, `isSourceCodeOf`, `issueTracker`, `readme`, `referencePublication`, `softwareSuggestions` |
 | `SoftwareApplication` | `applicationCategory`, `applicationSubCategory`, `operatingSystem`, `softwareVersion`, `downloadUrl`, `installUrl`, `memoryRequirements`, `processorRequirements`, `storageRequirements`, `permissions`, `supportingData`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `WebApplication`      | no fields beyond `SoftwareApplication`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `CodeMeta`            | no new vocabulary fields; supplies the open context default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `CodeMetaV3`          | no new vocabulary fields; constrains the context to CodeMeta 3.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `CodeMetaV4`          | `encodingFormat`; constrains the context to CodeMeta 4.0                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 Every listed field must have an explicit type. `Any` is not permitted for a
-known field. Its scalar value types must follow the CodeMeta 3.0 range or the
-relevant schema.org range. Text, URL, compact IRI, and other string references
-use `str` unless this document names a structured model. The package may use
-unions with `str` to retain practical references that cannot be resolved
-locally.
+known field. Its scalar value types follow the supported CodeMeta and
+schema.org ranges and the compatibility rules below. Text, URL, compact IRI,
+and other string references use `str` unless this document names a structured
+model. The package may use unions with `str` to retain practical references
+that cannot be resolved locally.
 
 The cardinalities and unions in the normative mapping table below take
 precedence over a narrower first-pass implementation.
+
+### CodeMeta 4.0 vocabulary
+
+The tagged 4.0 context governs compact term mappings. It maps `schema:` to
+`https://schema.org/` and `codemeta:` to `https://w3id.org/codemeta/terms/`.
+It maps `funding` and `maintainer` to schema.org. The binding uses compact
+names as aliases and leaves IRI expansion to JSON-LD processors.
+
+`CodeMetaV4.encoding_format` accepts a string or flat list of strings for
+`encodingFormat`. The inherited `fileFormat` and `softwareSuggestions`
+fields remain readable and serializable for compatibility. Neither name is
+defined by the tagged 4.0 context. The model does not translate them into v4
+properties. The tagged context defines `relatedSoftware`, which remains a
+raw extra alongside other untyped properties such as `creditText`, `archivedAt`,
+`documentation`, `citeAsID`, and `citeWith`.
+
+The release notes list `WebApplication` and `WebAPI` use cases. The tagged
+context defines both types. The shared `targetProduct` and `isSourceCodeOf`
+fields accept `WebApplication` as a `SoftwareApplication` subtype, including
+in lists. `WebAPI` is a `Service`. The tagged vocabulary gives
+`isSourceCodeOf` a `SoftwareApplication` range. The tagged context leaves
+discussion links available via prefixed extensions such as
+`schema:discussionUrl`, which round-trip as extras.
 
 ### Legacy Property Names
 
@@ -292,6 +321,11 @@ For `CodeMeta`:
 object, or a context array. An absent or null context may be replaced with the
 v3 context only during an explicit v3 conversion.
 
+`CodeMetaV4` defaults to `https://w3id.org/codemeta/4.0` and accepts only
+that exact string when the context is supplied. A v4 binding constrains the
+context and root type while preserving unknown properties. It does not
+convert documents from a different CodeMeta version.
+
 ### `@type`
 
 Every concrete model must emit its correct, non-null `@type`. A caller must
@@ -356,7 +390,7 @@ No dynamic type registry is required.
 
 ## Normative Relationship Types and Cardinalities
 
-CodeMeta 3.0 and schema.org define value ranges. Schema.org also permits any
+CodeMeta and schema.org define value ranges. Schema.org also permits any
 property to have multiple values. The following scalar/list policy is a
 package design choice for tolerant in-memory metadata handling.
 
@@ -371,26 +405,40 @@ Affiliation = Organization | str
 Identifier = PropertyValue | str
 Language = ComputerLanguage | str
 WorkReference = CreativeWork | str
+GrantReference = RawJsonObject | str
+Status = RawJsonObject | str
 ```
 
-| Field                 | Scalar form     | Repeated form         |
-| --------------------- | --------------- | --------------------- |
-| `programmingLanguage` | `Language`      | `list[Language]`      |
-| `license`             | `WorkReference` | `list[WorkReference]` |
-| `identifier`          | `Identifier`    | `list[Identifier]`    |
-| `citation`            | `WorkReference` | `list[WorkReference]` |
-| `author`              | `Agent`         | `list[Agent]`         |
-| `contributor`         | `Agent`         | `list[Agent]`         |
-| `maintainer`          | `Agent`         | `list[Agent]`         |
-| `Person.affiliation`  | `Affiliation`   | `list[Affiliation]`   |
+| Field                 | Scalar form      | Repeated form          |
+| --------------------- | ---------------- | ---------------------- |
+| `programmingLanguage` | `Language`       | `list[Language]`       |
+| `license`             | `WorkReference`  | `list[WorkReference]`  |
+| `identifier`          | `Identifier`     | `list[Identifier]`     |
+| `citation`            | `WorkReference`  | `list[WorkReference]`  |
+| `author`              | `Agent`          | `list[Agent]`          |
+| `contributor`         | `Agent`          | `list[Agent]`          |
+| `maintainer`          | `Agent`          | `list[Agent]`          |
+| `Person.affiliation`  | `Affiliation`    | `list[Affiliation]`    |
+| `buildInstructions`   | `WorkReference`  | `list[WorkReference]`  |
+| `funding`             | `GrantReference` | `list[GrantReference]` |
+
+`developmentStatus` accepts a single `Status` or `None`. For `funding` and
+`developmentStatus`, the object forms represent Grant and DefinedTerm nodes
+or references, respectively. The package validates these objects as raw JSON
+and preserves their keys and values without inferring a type or coercing
+their contents. The shared source-code model accepts these v4 forms and
+`CreativeWork` build instructions even when the caller uses the open
+`CodeMeta` model. Existing string forms remain valid.
 
 Several fields accept a wider range than the external vocabulary defines.
 
-- CodeMeta lists `Organization | Person` for `author` and `contributor`, and
-  `Person` for `maintainer`.
-- CodeMeta uses `CreativeWork | URL` for `license` and `citation`,
+- CodeMeta lists `Organization | Person` for `author` and `contributor`.
+  CodeMeta 3.0 lists `Person` for `maintainer`; the 4.0 context uses
+  schema.org's `maintainer`, which permits a person or organization.
+- CodeMeta 3.0 uses `CreativeWork | URL` for `license` and `citation`,
   `ComputerLanguage | Text` for `programmingLanguage`, and
-  `PropertyValue | URL` for `identifier`.
+  `PropertyValue | URL` for `identifier`. CodeMeta 4.0 allows plain text
+  for `citation` and `identifier`, which the package already accepts.
 - Schema.org specifies `Organization` for `Person.affiliation`. The package
   also accepts strings as references.
 
@@ -414,6 +462,12 @@ Known date fields accept `datetime.date` or `str`.
 
 Serialization emits a parsed `datetime.date` as an ISO date string. This
 conversion is intentional and does not require lexical round-trip identity.
+The ISO datetime string rule also covers `embargoEndDate`. The tagged v4
+context coerces a bare value of this property to `schema:Date`, while the
+vocabulary allows both Date and DateTime. `CodeMetaV4` also accepts and
+preserves JSON-LD value objects with a string `@value` and an explicit schema.org
+`Date` or `DateTime` `@type`. This lets callers emit a DateTime with the
+intended datatype under the tagged context.
 
 ## Parsing and Explicit Transforms
 
@@ -465,8 +519,13 @@ equal to the other value.
 
 `CodeMeta.from_legacy_jsonld()` applies context normalization and legacy
 migration, validates the result as CodeMeta v3, and returns the open
-`CodeMeta` representation. This path is intentionally lossy. Callers must use
-`from_jsonld()` when they do not request those transforms.
+`CodeMeta` representation. `CodeMetaV3.from_legacy_jsonld()` applies the
+same transforms and returns a `CodeMetaV3` model. A context that remains
+after normalization must equal the v3 context. Both constructors emit a
+`DeprecationWarning` at the call site and are slated for removal in a future
+release. `CodeMetaV4` inherits the deprecated open-model constructor, which
+still parses through v3. Apply any required rewrites separately and use
+`from_jsonld()` for ordinary parsing.
 
 ## Serialization and Nulls
 
@@ -560,6 +619,9 @@ Tests must cover:
 - context strings, objects, arrays, null entries, and explicit null;
 - future context preservation by `CodeMeta`;
 - v3 context enforcement by `CodeMetaV3`;
+- v4 context enforcement by `CodeMetaV4` and the open model's v3 default;
+- round trips for v4 structured funding, development status, build
+  instructions, and representative terms from the tagged v4 context;
 - unknown scalar, array, object, prefixed, keyword, nested, and null values;
 - rejection of every non-JSON raw-value category listed in this document;
 - canonical and legacy property coexistence during ordinary parsing;

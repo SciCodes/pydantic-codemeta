@@ -9,6 +9,24 @@ rules and release process.
 
 ## [Unreleased]
 
+### Added
+
+- An opt-in `CodeMetaV4` binding with typed `encodingFormat` and the CodeMeta
+  4.0 context. The open `CodeMeta` model continues to default to CodeMeta 3.0.
+- Support for Grant funding objects, DefinedTerm development statuses, and
+  CreativeWork build instructions alongside legacy string values.
+- `WebApplication` support in software application relationships and explicit
+  DateTime value objects for v4 embargo dates.
+
+### Changed
+
+- Refresh the dependency lockfile to the latest compatible stable releases.
+
+### Deprecated
+
+- `CodeMeta.from_legacy_jsonld()` and `CodeMetaV3.from_legacy_jsonld()` now
+  emit a `DeprecationWarning` and will be removed in a future release.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

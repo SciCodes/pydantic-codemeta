@@ -116,6 +116,7 @@ Agent: TypeAlias = Person | Organization | Role | str
 AgentField: TypeAlias = Agent | list[Agent]
 Party: TypeAlias = Person | Organization | str
 PartyField: TypeAlias = Party | list[Party]
+_GrantReference: TypeAlias = str | RawJsonObject
 
 
 class CreativeWork(Thing):
@@ -210,7 +211,11 @@ class SoftwareSourceCode(CreativeWork):
     ) = Field(None, alias="programmingLanguage")
     runtime_platform: str | list[str] | None = Field(None, alias="runtimePlatform")
     target_product: (
-        SoftwareApplication | str | list[SoftwareApplication | str] | None
+        SoftwareApplication
+        | WebApplication
+        | str
+        | list[SoftwareApplication | WebApplication | str]
+        | None
     ) = Field(None, alias="targetProduct")
     application_category: str | list[str] | None = Field(
         None, alias="applicationCategory"
@@ -247,20 +252,26 @@ class SoftwareSourceCode(CreativeWork):
         None, alias="supportingData"
     )
 
-    # CodeMeta-specific vocabulary terms.
+    # CodeMeta vocabulary terms, including schema.org terms adopted in v4.
     maintainer: AgentField | None = None
-    build_instructions: str | list[str] | None = Field(None, alias="buildInstructions")
+    build_instructions: _CreativeWorkReference = Field(None, alias="buildInstructions")
     continuous_integration: str | list[str] | None = Field(
         None, alias="continuousIntegration"
     )
-    development_status: str | None = Field(None, alias="developmentStatus")
+    development_status: str | RawJsonObject | None = Field(
+        None, alias="developmentStatus"
+    )
     embargo_end_date: _DateOrString = Field(None, alias="embargoEndDate")
-    funding: str | list[str] | None = None
+    funding: _GrantReference | list[_GrantReference] | None = None
     has_source_code: (
         SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
     ) = Field(None, alias="hasSourceCode")
     is_source_code_of: (
-        SoftwareApplication | str | list[SoftwareApplication | str] | None
+        SoftwareApplication
+        | WebApplication
+        | str
+        | list[SoftwareApplication | WebApplication | str]
+        | None
     ) = Field(None, alias="isSourceCodeOf")
     issue_tracker: str | list[str] | None = Field(None, alias="issueTracker")
     readme: str | list[str] | None = None
@@ -301,6 +312,12 @@ class SoftwareApplication(CreativeWork):
     )
 
 
+class WebApplication(SoftwareApplication):
+    """A schema.org WebApplication model."""
+
+    type: Literal["WebApplication"] = Field("WebApplication", alias="@type")
+
+
 _MODEL_TYPES_NAMESPACE = {"PropertyValue": PropertyValue}
 
 CreativeWork.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
@@ -310,6 +327,7 @@ Review.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 ScholarlyArticle.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 SoftwareSourceCode.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 SoftwareApplication.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
+WebApplication.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 Role.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 Person.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 Organization.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)

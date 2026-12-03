@@ -1,16 +1,40 @@
-"""CodeMeta v3 models and explicit compatibility adapters."""
+"""CodeMeta version bindings and explicit compatibility adapters."""
 
 from __future__ import annotations
 
-from typing import Literal
+import warnings
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import AfterValidator, Field, JsonValue
 
-from .base import JsonLdContext
+from .base import JsonLdContext, RawJsonObject
 from .normalization import migrate_legacy_codemeta, normalize_jsonld_context
-from .types import SoftwareSourceCode
+from .types import SoftwareSourceCode, _DateOrString
 
 CODEMETA_V3_CONTEXT = "https://w3id.org/codemeta/3.0"
+CODEMETA_V4_CONTEXT = "https://w3id.org/codemeta/4.0"
+
+
+def _validate_date_value_object(value: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """Preserve a date literal with an explicit JSON-LD datatype."""
+    if not isinstance(value.get("@value"), str) or value.get("@type") not in (
+        "schema:Date",
+        "schema:DateTime",
+        "https://schema.org/Date",
+        "https://schema.org/DateTime",
+    ):
+        raise ValueError("A date value object requires a string @value and date @type")
+    return value
+
+
+def _prepare_legacy_jsonld(data: dict[str, object]) -> dict[str, object]:
+    warnings.warn(
+        "from_legacy_jsonld() is deprecated and will be removed in a future "
+        "release. Apply any needed rewrites before calling from_jsonld().",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+    return migrate_legacy_codemeta(normalize_jsonld_context(data))
 
 
 class CodeMeta(SoftwareSourceCode):
@@ -20,9 +44,7 @@ class CodeMeta(SoftwareSourceCode):
     other model. It preserves the declared ``@context`` structure and performs
     no migration or normalization.
 
-    For legacy input that uses prefix-qualified keys (``schema:name``) or
-    pre-v3 property names (``creator``, ``embargoDate``,
-    ``contIntegration``), use :meth:`from_legacy_jsonld`.
+    Apply any required legacy rewrites before calling ``from_jsonld``.
     """
 
     context: JsonLdContext = Field(CODEMETA_V3_CONTEXT, alias="@context")
@@ -31,6 +53,8 @@ class CodeMeta(SoftwareSourceCode):
     @classmethod
     def from_legacy_jsonld(cls, data: dict[str, object]) -> CodeMeta:
         """Parse legacy JSON-LD with prefix flattening and property migration.
+
+        Deprecated for removal in a future release.
 
         Applies :func:`normalize_jsonld_context` (flattens dict ``@context``
         prefixes, removes the dict context) and :func:`migrate_legacy_codemeta`
@@ -44,7 +68,8 @@ class CodeMeta(SoftwareSourceCode):
         migration is needed.
         """
 
-        return codemeta_v3_to_codemeta(CodeMetaV3.from_legacy_jsonld(data))
+        migrated = _prepare_legacy_jsonld(data)
+        return codemeta_v3_to_codemeta(CodeMetaV3.model_validate(migrated))
 
 
 class CodeMetaV3(CodeMeta):
@@ -58,11 +83,23 @@ class CodeMetaV3(CodeMeta):
 
     @classmethod
     def from_legacy_jsonld(cls, data: dict[str, object]) -> CodeMetaV3:
-        """Normalize and migrate legacy input into the v3 binding."""
+        """Normalize and migrate legacy input into the v3 binding.
 
-        normalized = normalize_jsonld_context(data)
-        migrated = migrate_legacy_codemeta(normalized)
-        return cls.model_validate(migrated)
+        Deprecated for removal in a future release.
+        """
+
+        return cls.model_validate(_prepare_legacy_jsonld(data))
+
+
+class CodeMetaV4(CodeMeta):
+    """Open software source code binding for the CodeMeta 4.0 context."""
+
+    context: Literal[CODEMETA_V4_CONTEXT] = Field(CODEMETA_V4_CONTEXT, alias="@context")
+    encoding_format: str | list[str] | None = Field(None, alias="encodingFormat")
+    embargo_end_date: (
+        _DateOrString
+        | Annotated[RawJsonObject, AfterValidator(_validate_date_value_object)]
+    ) = Field(None, alias="embargoEndDate")
 
 
 def codemeta_v3_to_codemeta(model: CodeMetaV3) -> CodeMeta:

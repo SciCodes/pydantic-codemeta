@@ -10,6 +10,7 @@ from pydantic_codemeta import (
     CODEMETA_V3_CONTEXT,
     CodeMeta,
     CodeMetaV3,
+    CodeMetaV4,
     ComputerLanguage,
     CreativeWork,
     Person,
@@ -364,40 +365,42 @@ def test_pure_parse_preserves_canonical_and_legacy_names_together() -> None:
     assert model.to_jsonld()["creator"] == "legacy"
 
 
-def test_from_legacy_jsonld_normalizes_and_migrates() -> None:
-    """from_legacy_jsonld flattens dict context, migrates legacy keys, backfills v3."""
-
-    model = CodeMeta.from_legacy_jsonld(
-        {
-            "@context": {"schema": "https://schema.org/"},
-            "@type": "SoftwareSourceCode",
-            "schema:name": "tool",
-            "creator": "author",
-            "futureField": {"raw": True},
-        }
-    )
+@pytest.mark.parametrize(
+    ("model_type", "result_type"),
+    [(CodeMeta, CodeMeta), (CodeMetaV3, CodeMetaV3), (CodeMetaV4, CodeMeta)],
+)
+def test_from_legacy_jsonld_warns_and_migrates_to_v3(
+    model_type: type[CodeMeta], result_type: type[CodeMeta]
+) -> None:
+    with pytest.warns(
+        DeprecationWarning, match="from_legacy_jsonld.*removed"
+    ) as caught:
+        model = model_type.from_legacy_jsonld(
+            {
+                "@context": {"schema": "https://schema.org/"},
+                "@type": "SoftwareSourceCode",
+                "schema:name": "tool",
+                "creator": "author",
+                "futureField": {"raw": True},
+            }
+        )
+    assert len(caught) == 1
+    assert caught[0].filename == __file__
+    assert type(model) is result_type
     assert model.name == "tool"
     assert model.author == "author"
     assert "creator" not in (model.model_extra or {})
     assert model.context == CODEMETA_V3_CONTEXT
     assert model.futureField == {"raw": True}
 
-    v3 = CodeMetaV3.from_legacy_jsonld(
-        {
-            "@context": {"schema": "https://schema.org/"},
-            "@type": "SoftwareSourceCode",
-            "schema:name": "tool",
-            "creator": "author",
-        }
-    )
-    assert type(v3) is CodeMetaV3
-    assert v3.context == CODEMETA_V3_CONTEXT
-
 
 def test_from_legacy_jsonld_rejects_non_v3_context() -> None:
     """from_legacy_jsonld routes through CodeMetaV3, which rejects non-v3 contexts."""
 
-    with pytest.raises(ValidationError):
+    with (
+        pytest.warns(DeprecationWarning, match="from_legacy_jsonld"),
+        pytest.raises(ValidationError),
+    ):
         CodeMeta.from_legacy_jsonld(
             {
                 "@context": "https://w3id.org/codemeta/4.0",

@@ -11,10 +11,10 @@ public API.
 `docs/specs/codemeta-pydantic-v2.md` is the normative package contract. Read it
 before changing models, parsing, serialization, or migrations.
 
-Use the authoritative CodeMeta 3.0, schema.org, JSON-LD 1.1, and RFC 8259
-sources linked from the spec only to verify external facts. Do not predict
-future vocabulary terms or silently replace package choices recorded in the
-spec.
+Verify external facts against the versioned CodeMeta, schema.org, JSON-LD 1.1,
+and RFC 8259 sources linked from the spec. Use the tagged context for compact
+term mappings. Do not predict future vocabulary terms or silently replace
+package choices recorded in the spec.
 
 ## Invariants
 

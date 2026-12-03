@@ -3,8 +3,10 @@
 from .base import JsonLdContext, PropertyValue, SchemaOrgBase, Thing
 from .codemeta import (
     CODEMETA_V3_CONTEXT,
+    CODEMETA_V4_CONTEXT,
     CodeMeta,
     CodeMetaV3,
+    CodeMetaV4,
     codemeta_to_codemeta_v3,
     codemeta_v3_to_codemeta,
 )
@@ -23,12 +25,15 @@ from .types import (
     ScholarlyArticle,
     SoftwareApplication,
     SoftwareSourceCode,
+    WebApplication,
 )
 
 __all__ = [
     "CodeMeta",
     "CodeMetaV3",
+    "CodeMetaV4",
     "CODEMETA_V3_CONTEXT",
+    "CODEMETA_V4_CONTEXT",
     "codemeta_v3_to_codemeta",
     "codemeta_to_codemeta_v3",
     "normalize_jsonld_context",
@@ -50,4 +55,5 @@ __all__ = [
     "SoftwareApplication",
     "SoftwareSourceCode",
     "Thing",
+    "WebApplication",
 ]
