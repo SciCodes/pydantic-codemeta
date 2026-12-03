@@ -162,7 +162,7 @@ def _prune_declared_none(value: object, serialized: object) -> object:
 class Thing(SchemaOrgBase):
     """Base schema.org Thing model."""
 
-    type: Literal["Thing"] = Field("Thing", alias="@type")
+    type: Literal["Thing"] = Field("Thing", alias="@type", frozen=True)
     name: str | None = None
     description: str | None = None
     url: str | list[str] | None = None
@@ -174,6 +174,6 @@ class Thing(SchemaOrgBase):
 class PropertyValue(Thing):
     """A schema.org structured property value."""
 
-    type: Literal["PropertyValue"] = Field("PropertyValue", alias="@type")
+    type: Literal["PropertyValue"] = Field("PropertyValue", alias="@type", frozen=True)
     value: StrictBool | str | StrictInt | StrictFloat | RawJsonObject | None = None
     property_id: str | None = Field(None, alias="propertyID")

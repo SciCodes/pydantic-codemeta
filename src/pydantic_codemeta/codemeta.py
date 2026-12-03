@@ -48,7 +48,6 @@ class CodeMeta(SoftwareSourceCode):
     """
 
     context: JsonLdContext = Field(CODEMETA_V3_CONTEXT, alias="@context")
-    type: Literal["SoftwareSourceCode"] = Field("SoftwareSourceCode", alias="@type")
 
     @classmethod
     def from_legacy_jsonld(cls, data: dict[str, object]) -> CodeMeta:
@@ -79,7 +78,9 @@ class CodeMetaV3(CodeMeta):
     raw JSON extras remain open. Direct validation performs no transforms.
     """
 
-    context: Literal[CODEMETA_V3_CONTEXT] = Field(CODEMETA_V3_CONTEXT, alias="@context")
+    context: Literal[CODEMETA_V3_CONTEXT] = Field(
+        CODEMETA_V3_CONTEXT, alias="@context", frozen=True
+    )
 
     @classmethod
     def from_legacy_jsonld(cls, data: dict[str, object]) -> CodeMetaV3:
@@ -94,7 +95,9 @@ class CodeMetaV3(CodeMeta):
 class CodeMetaV4(CodeMeta):
     """Open software source code binding for the CodeMeta 4.0 context."""
 
-    context: Literal[CODEMETA_V4_CONTEXT] = Field(CODEMETA_V4_CONTEXT, alias="@context")
+    context: Literal[CODEMETA_V4_CONTEXT] = Field(
+        CODEMETA_V4_CONTEXT, alias="@context", frozen=True
+    )
     encoding_format: str | list[str] | None = Field(None, alias="encodingFormat")
     embargo_end_date: (
         _DateOrString
@@ -105,7 +108,7 @@ class CodeMetaV4(CodeMeta):
 def codemeta_v3_to_codemeta(model: CodeMetaV3) -> CodeMeta:
     """Adapt a v3 model to the canonical open CodeMeta model."""
 
-    return CodeMeta.model_validate(model.model_dump(by_alias=True, mode="python"))
+    return CodeMeta.model_validate(model.to_jsonld())
 
 
 def codemeta_to_codemeta_v3(model: CodeMeta) -> CodeMetaV3:
@@ -115,7 +118,7 @@ def codemeta_to_codemeta_v3(model: CodeMeta) -> CodeMetaV3:
     rejected, since :class:`CodeMetaV3` requires a literal v3 context.
     """
 
-    payload = model.model_dump(by_alias=True, mode="python")
+    payload = model.to_jsonld()
     context = payload.get("@context")
     if context is None:
         payload["@context"] = CODEMETA_V3_CONTEXT

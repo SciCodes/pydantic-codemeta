@@ -28,6 +28,7 @@ RUN --mount=type=cache,target=/home/${APPUSER}/.cache/uv,uid=${UID},gid=${GID} \
     uv sync --locked --no-install-project
 
 COPY --chown=${APPUSER}:${APPUSER} src ./src
+COPY --chown=${APPUSER}:${APPUSER} codemeta.json ./
 COPY --chown=${APPUSER}:${APPUSER} tests ./tests
 COPY --chown=${APPUSER}:${APPUSER} docs ./docs
 

@@ -618,3 +618,49 @@ def test_base_does_not_add_legacy_serialization_helpers() -> None:
     assert "dict" not in SchemaOrgBase.__dict__
     assert "json" not in SchemaOrgBase.__dict__
     assert "yaml" not in SchemaOrgBase.__dict__
+
+
+@pytest.mark.parametrize(
+    "field", ["softwareRequirements", "softwareSuggestions", "hasSourceCode"]
+)
+@pytest.mark.parametrize("repeated", [False, True])
+def test_nested_source_code_preserves_version_fields(
+    field: str, repeated: bool
+) -> None:
+    dep = CodeMetaV4.from_jsonld({"encodingFormat": "text/plain"})
+    record = CodeMetaV3.from_jsonld({field: [dep] if repeated else dep})
+    payload = record.to_jsonld()
+    assert payload[field] == ([dep.to_jsonld()] if repeated else dep.to_jsonld())
+    assert CodeMetaV3.from_jsonld(payload).to_jsonld() == payload
+
+
+@pytest.mark.parametrize("context", [{}, {"@context": None}])
+def test_v3_adapters_preserve_nested_context_presence(context: dict) -> None:
+    source = {"softwareRequirements": {"name": "dep", **context}}
+    for model, adapt in (
+        (CodeMeta, codemeta_to_codemeta_v3),
+        (CodeMetaV3, codemeta_v3_to_codemeta),
+    ):
+        original = model.from_jsonld(source).to_jsonld()
+        adapted = adapt(model.from_jsonld(source))
+        assert adapted.to_jsonld() == original
+        assert type(adapted).from_jsonld(original).to_jsonld() == original
+
+
+@pytest.mark.parametrize("model", [Person, SoftwareSourceCode, CodeMetaV3, CodeMetaV4])
+def test_fixed_type_rejects_assignment(
+    model: type[Person | SoftwareSourceCode],
+) -> None:
+    obj = model()
+    with pytest.raises(ValidationError, match="frozen"):
+        obj.type = "Organization"
+    obj.name = "Updated"
+    assert obj.to_jsonld() == {**model().to_jsonld(), "name": "Updated"}
+
+
+@pytest.mark.parametrize("model", [CodeMetaV3, CodeMetaV4])
+def test_version_context_rejects_assignment(model: type[CodeMeta]) -> None:
+    obj = model()
+    with pytest.raises(ValidationError, match="frozen"):
+        obj.context = "different"
+    assert obj.to_jsonld() == model().to_jsonld()

@@ -55,7 +55,7 @@ _NON_CREATIVE_WORK_TYPES = {
 class ContactPoint(Thing):
     """A schema.org contact point."""
 
-    type: Literal["ContactPoint"] = Field("ContactPoint", alias="@type")
+    type: Literal["ContactPoint"] = Field("ContactPoint", alias="@type", frozen=True)
     contact_type: str | None = Field(None, alias="contactType")
     email: str | None = None
 
@@ -63,7 +63,7 @@ class ContactPoint(Thing):
 class PostalAddress(Thing):
     """A schema.org postal address."""
 
-    type: Literal["PostalAddress"] = Field("PostalAddress", alias="@type")
+    type: Literal["PostalAddress"] = Field("PostalAddress", alias="@type", frozen=True)
     street_address: str | None = Field(None, alias="streetAddress")
     address_locality: str | None = Field(None, alias="addressLocality")
     address_region: str | None = Field(None, alias="addressRegion")
@@ -74,7 +74,7 @@ class PostalAddress(Thing):
 class Organization(Thing):
     """A schema.org organization."""
 
-    type: Literal["Organization"] = Field("Organization", alias="@type")
+    type: Literal["Organization"] = Field("Organization", alias="@type", frozen=True)
     email: str | None = None
     contact_point: ContactPoint | list[ContactPoint] | None = Field(
         None, alias="contactPoint"
@@ -85,7 +85,7 @@ class Organization(Thing):
 class Person(Thing):
     """A schema.org person."""
 
-    type: Literal["Person"] = Field("Person", alias="@type")
+    type: Literal["Person"] = Field("Person", alias="@type", frozen=True)
     email: str | None = None
     given_name: str | None = Field(None, alias="givenName")
     family_name: str | None = Field(None, alias="familyName")
@@ -99,7 +99,7 @@ class Person(Thing):
 class Role(Thing):
     """A schema.org role associating an agent with a contribution."""
 
-    type: Literal["Role"] = Field("Role", alias="@type")
+    type: Literal["Role"] = Field("Role", alias="@type", frozen=True)
     role_name: str | None = Field(None, alias="roleName")
     start_date: _DateOrString = Field(None, alias="startDate")
     end_date: _DateOrString = Field(None, alias="endDate")
@@ -109,7 +109,9 @@ class Role(Thing):
 class ComputerLanguage(Thing):
     """A schema.org computer programming language."""
 
-    type: Literal["ComputerLanguage"] = Field("ComputerLanguage", alias="@type")
+    type: Literal["ComputerLanguage"] = Field(
+        "ComputerLanguage", alias="@type", frozen=True
+    )
 
 
 Agent: TypeAlias = Person | Organization | Role | str
@@ -171,7 +173,7 @@ _CreativeWorkReference: TypeAlias = SerializeAsAny[
 class MediaObject(CreativeWork):
     """A schema.org media object used by ``encoding``."""
 
-    type: Literal["MediaObject"] = Field("MediaObject", alias="@type")
+    type: Literal["MediaObject"] = Field("MediaObject", alias="@type", frozen=True)
     content_url: str | None = Field(None, alias="contentUrl")
     encoding_format: str | None = Field(None, alias="encodingFormat")
     content_size: str | None = Field(None, alias="contentSize")
@@ -180,7 +182,7 @@ class MediaObject(CreativeWork):
 class DataFeed(CreativeWork):
     """A schema.org data feed used by ``supportingData``."""
 
-    type: Literal["DataFeed"] = Field("DataFeed", alias="@type")
+    type: Literal["DataFeed"] = Field("DataFeed", alias="@type", frozen=True)
     data_feed_element: str | RawJsonObject | list[str | RawJsonObject] | None = Field(
         None, alias="dataFeedElement"
     )
@@ -189,7 +191,7 @@ class DataFeed(CreativeWork):
 class Review(CreativeWork):
     """A schema.org review."""
 
-    type: Literal["Review"] = Field("Review", alias="@type")
+    type: Literal["Review"] = Field("Review", alias="@type", frozen=True)
     review_body: str | None = Field(None, alias="reviewBody")
     review_aspect: str | None = Field(None, alias="reviewAspect")
 
@@ -197,14 +199,18 @@ class Review(CreativeWork):
 class ScholarlyArticle(CreativeWork):
     """A schema.org scholarly article."""
 
-    type: Literal["ScholarlyArticle"] = Field("ScholarlyArticle", alias="@type")
+    type: Literal["ScholarlyArticle"] = Field(
+        "ScholarlyArticle", alias="@type", frozen=True
+    )
 
 
 class SoftwareSourceCode(CreativeWork):
     """Stable, version-neutral SoftwareSourceCode information model."""
 
     context: JsonLdContext = Field(None, alias="@context")
-    type: Literal["SoftwareSourceCode"] = Field("SoftwareSourceCode", alias="@type")
+    type: Literal["SoftwareSourceCode"] = Field(
+        "SoftwareSourceCode", alias="@type", frozen=True
+    )
     code_repository: str | None = Field(None, alias="codeRepository")
     programming_language: (
         ComputerLanguage | str | list[ComputerLanguage | str] | None
@@ -236,9 +242,9 @@ class SoftwareSourceCode(CreativeWork):
     )
     release_notes: str | list[str] | None = Field(None, alias="releaseNotes")
     software_help: _CreativeWorkReference = Field(None, alias="softwareHelp")
-    software_requirements: (
+    software_requirements: SerializeAsAny[
         SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
-    ) = Field(None, alias="softwareRequirements")
+    ] = Field(None, alias="softwareRequirements")
     software_version: str | None = Field(None, alias="softwareVersion")
     storage_requirements: str | list[str] | None = Field(
         None, alias="storageRequirements"
@@ -263,9 +269,9 @@ class SoftwareSourceCode(CreativeWork):
     )
     embargo_end_date: _DateOrString = Field(None, alias="embargoEndDate")
     funding: _GrantReference | list[_GrantReference] | None = None
-    has_source_code: (
+    has_source_code: SerializeAsAny[
         SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
-    ) = Field(None, alias="hasSourceCode")
+    ] = Field(None, alias="hasSourceCode")
     is_source_code_of: (
         SoftwareApplication
         | WebApplication
@@ -278,15 +284,17 @@ class SoftwareSourceCode(CreativeWork):
     reference_publication: (
         ScholarlyArticle | str | list[ScholarlyArticle | str] | None
     ) = Field(None, alias="referencePublication")
-    software_suggestions: (
+    software_suggestions: SerializeAsAny[
         SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
-    ) = Field(None, alias="softwareSuggestions")
+    ] = Field(None, alias="softwareSuggestions")
 
 
 class SoftwareApplication(CreativeWork):
     """A schema.org SoftwareApplication model."""
 
-    type: Literal["SoftwareApplication"] = Field("SoftwareApplication", alias="@type")
+    type: Literal["SoftwareApplication"] = Field(
+        "SoftwareApplication", alias="@type", frozen=True
+    )
     application_category: str | list[str] | None = Field(
         None, alias="applicationCategory"
     )
@@ -315,7 +323,9 @@ class SoftwareApplication(CreativeWork):
 class WebApplication(SoftwareApplication):
     """A schema.org WebApplication model."""
 
-    type: Literal["WebApplication"] = Field("WebApplication", alias="@type")
+    type: Literal["WebApplication"] = Field(
+        "WebApplication", alias="@type", frozen=True
+    )
 
 
 _MODEL_TYPES_NAMESPACE = {"PropertyValue": PropertyValue}
