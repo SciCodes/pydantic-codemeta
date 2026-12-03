@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from pydantic_codemeta import (
     CodeMeta,
     CodeMetaV3,
+    CodeMetaV4,
     ComputerLanguage,
     ContactPoint,
     CreativeWork,
@@ -152,6 +153,48 @@ def test_role_serializes_type_fields_and_dates() -> None:
     assert payload["roleName"] == "maintainer"
     assert payload["author"]["@type"] == "Person"
     assert payload["startDate"] == "2023-01-01"
+
+
+@pytest.mark.parametrize("model", [CodeMetaV3, CodeMetaV4])
+@pytest.mark.parametrize("key", ["schema:author", "author"])
+@pytest.mark.parametrize("actor_type", [None, "Person", "Organization"])
+def test_role_author_link_preserves_submitted_spelling(model, key, actor_type):
+    reference = {"@id": "urn:actor:1"}
+    if actor_type is not None:
+        reference["@type"] = actor_type
+    source = {"@type": "Role", key: reference}
+    document = model.from_jsonld({"author": [source]})
+    for _ in range(2):
+        role = document.author[0]
+        assert role.author_link == "urn:actor:1"
+        dumped = document.to_jsonld()
+        assert dumped["author"][0] == source
+        document = model.from_jsonld(dumped)
+
+
+def test_role_author_link_reconciles_equivalent_references():
+    source = {
+        "@type": "Role",
+        "author": "urn:person:1",
+        "schema:author": {"@id": "urn:person:1"},
+    }
+    role = Role.from_jsonld(source)
+    assert role.author_link == "urn:person:1"
+    assert role.to_jsonld() == source
+    inline = {"@type": "Organization", "name": "Lab"}
+    assert Role.from_jsonld({"schema:author": inline}).author_link == Organization(
+        name="Lab"
+    )
+    assert Role.from_jsonld({"@id": "urn:role"}).author_link is None
+
+
+@pytest.mark.parametrize("value", [None, [], "urn:person:2"])
+def test_role_author_link_reports_bad_links_without_rewriting_source(value):
+    source = {"@type": "Role", "author": "urn:person:1", "schema:author": value}
+    role = Role.from_jsonld(source)
+    with pytest.raises(ValueError):
+        _ = role.author_link
+    assert role.to_jsonld() == source
 
 
 def test_author_parses_role_with_nested_person() -> None:

@@ -534,6 +534,20 @@ release. `CodeMetaV4` inherits the deprecated open-model constructor, which
 still parses through v3. Apply any required rewrites separately and use
 `from_jsonld()` for ordinary parsing.
 
+## Role author links
+
+`Role.author_link` is a read-only typed view of the submitted `author` and
+`schema:author` properties. A string or an ID-only actor yields its identifier;
+an inline actor yields a `Person` or `Organization`. An absent link yields
+`None`. The role's own ID is independent of its author. For either spelling,
+an ID-only reference must serialize with only its ID. A supplied actor type
+must survive serialization and reparse.
+
+The prefixed property retains its raw JSON for serialization. Reading the
+link must preserve the original property spelling, including both spellings
+when both were supplied. Invalid prefixed links and disagreeing links raise
+`ValueError` on access so callers can diagnose them while retaining the record.
+
 ## Serialization and Nulls
 
 `to_jsonld()` returns `dict[str, JsonValue]` and is the canonical serialization method. It emits JSON-LD aliases

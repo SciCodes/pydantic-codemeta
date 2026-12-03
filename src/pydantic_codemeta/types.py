@@ -11,10 +11,13 @@ from pydantic import (
     Discriminator,
     Field,
     SerializeAsAny,
+    SerializerFunctionWrapHandler,
     StrictBool,
     StrictFloat,
     StrictInt,
     Tag,
+    TypeAdapter,
+    field_serializer,
     field_validator,
 )
 
@@ -102,6 +105,20 @@ class Person(Thing):
     address: PostalAddress | str | None = None
 
 
+_RoleAuthor: TypeAlias = Person | Organization | str
+_ROLE_AUTHOR = TypeAdapter(_RoleAuthor)
+
+
+def _role_link(actor: _RoleAuthor | None) -> _RoleAuthor | None:
+    if (
+        isinstance(actor, (Person, Organization))
+        and actor.id is not None
+        and actor.model_fields_set <= {"type", "id"}
+    ):
+        return actor.id
+    return actor
+
+
 class Role(Thing):
     """A schema.org role associating an agent with a contribution."""
 
@@ -109,7 +126,34 @@ class Role(Thing):
     role_name: str | None = Field(None, alias="roleName")
     start_date: _DateOrString = Field(None, alias="startDate")
     end_date: _DateOrString = Field(None, alias="endDate")
-    author: Person | Organization | str | None = None
+    author: _RoleAuthor | None = None
+
+    @field_serializer("author", mode="wrap", when_used="json")
+    def _serialize_author(
+        self, actor: _RoleAuthor | None, handler: SerializerFunctionWrapHandler
+    ):
+        document = handler(actor)
+        if (
+            isinstance(actor, (Person, Organization))
+            and actor.id is not None
+            and actor.model_fields_set == {"id"}
+        ):
+            # The union selected an actor model without a submitted type.
+            document.pop("@type", None)
+            document.pop("type", None)
+        return document
+
+    @property
+    def author_link(self) -> _RoleAuthor | None:
+        """Read either author spelling without rewriting the submitted JSON-LD."""
+        actor = _role_link(self.author)
+        extras = self.model_extra or {}
+        if "schema:author" not in extras:
+            return actor
+        linked = _role_link(_ROLE_AUTHOR.validate_python(extras["schema:author"]))
+        if actor is not None and actor != linked:
+            raise ValueError("Conflicting author and schema:author links")
+        return linked
 
 
 class ComputerLanguage(Thing):
