@@ -219,9 +219,22 @@ def _source_binding(value: object) -> str:
     return "v4" if isinstance(value, CodeMetaV4) else "source"
 
 
+def _versioned_source_input(value: object) -> object:
+    from .codemeta import CODEMETA_V4_CONTEXT, CodeMetaV4
+
+    if (
+        isinstance(value, SoftwareSourceCode)
+        and value.context == CODEMETA_V4_CONTEXT
+        and not isinstance(value, CodeMetaV4)
+    ):
+        return value.to_jsonld()
+    return value
+
+
 _SourceNode: TypeAlias = Annotated[
     Annotated["CodeMetaV4", Tag("v4")] | Annotated["SoftwareSourceCode", Tag("source")],
     Discriminator(_source_binding),
+    BeforeValidator(_versioned_source_input),
 ]
 _SourceReference: TypeAlias = _SourceNode | str | list[_SourceNode | str] | None
 

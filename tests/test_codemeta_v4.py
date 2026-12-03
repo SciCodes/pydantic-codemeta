@@ -178,3 +178,21 @@ def test_legacy_string_forms_remain_valid(model_type: type[CodeMeta]) -> None:
         "@type": "SoftwareSourceCode",
         **fields,
     }
+
+
+@pytest.mark.parametrize("as_model", [False, True], ids=["mapping", "open-model"])
+@pytest.mark.parametrize("valid", [False, True], ids=["invalid-format", "valid-format"])
+def test_nested_explicit_v4_uses_same_binding(as_model: bool, valid: bool) -> None:
+    child = {
+        "@context": CODEMETA_V4_CONTEXT,
+        "encodingFormat": "text/plain" if valid else {"@id": "urn:format"},
+    }
+    source = {"hasSourceCode": CodeMeta.from_jsonld(child) if as_model else child}
+    if not valid:
+        with pytest.raises(ValidationError, match="encodingFormat"):
+            CodeMetaV3.from_jsonld(source)
+        return
+    parent = CodeMetaV3.from_jsonld(source)
+    assert isinstance(parent.has_source_code, CodeMetaV4)
+    assert parent.has_source_code.encoding_format == "text/plain"
+    assert CodeMetaV3.from_jsonld(parent.to_jsonld()) == parent

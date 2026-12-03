@@ -116,7 +116,7 @@ class SchemaOrgBase(BaseModel):
                 _check_raw_json_value(value, key)
         return data
 
-    def to_jsonld(self) -> dict[str, object]:
+    def to_jsonld(self) -> dict[str, JsonValue]:
         """Serialize the model using JSON-LD aliases."""
 
         payload = cast(
@@ -126,10 +126,10 @@ class SchemaOrgBase(BaseModel):
                 mode="json",
             ),
         )
-        return cast(dict[str, object], _prune_declared_none(self, payload))
+        return cast(dict[str, JsonValue], _prune_declared_none(self, payload))
 
     @classmethod
-    def from_jsonld(cls, data: dict[str, object]) -> Self:
+    def from_jsonld(cls, data: Mapping[str, object]) -> Self:
         """Validate a JSON-LD dictionary without normalization or migration."""
 
         return cls.model_validate(data)

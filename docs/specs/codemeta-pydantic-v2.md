@@ -536,7 +536,7 @@ still parses through v3. Apply any required rewrites separately and use
 
 ## Serialization and Nulls
 
-`to_jsonld()` is the canonical serialization method. It emits JSON-LD aliases
+`to_jsonld()` returns `dict[str, JsonValue]` and is the canonical serialization method. It emits JSON-LD aliases
 and JSON-compatible values.
 
 Null handling is:
