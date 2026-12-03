@@ -9,8 +9,12 @@ rules and release process.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
 ### Added
 
+- Read a role’s author through the typed `Role.author_link` property while
+  preserving the submitted JSON-LD spelling.
 - An opt-in `CodeMetaV4` binding with typed `encodingFormat` and the CodeMeta
   4.0 context. The open `CodeMeta` model continues to default to CodeMeta 3.0.
 - Support for Grant funding objects, DefinedTerm development statuses, and
@@ -18,13 +22,17 @@ rules and release process.
 - `WebApplication` support in software application relationships and explicit
   DateTime value objects for v4 embargo dates.
 - The wheel ships a `py.typed` marker, and type checkers infer the exact
-  context string for each versioned model.
+  context string for each versioned model. `to_jsonld()` returns
+  `dict[str, JsonValue]` for typed downstream consumers.
 
 ### Fixed
 
+- Preserve ID-only role author references and explicitly supplied actor types.
 - Preserve nested v4 fields, including typed embargo dates, when serializing,
-  reparsing, or adapting source-code relationships. These relationships also
-  support `model_dump(serialize_as_any=True)` on Pydantic 2.8.
+  reparsing, or adapting source-code relationships. A nested dependency containing only a name
+  now dumps with `serialize_as_any=True` on Pydantic 2.8.
+- Validate a nested open-model v4 record against the same binding as its
+  JSON-LD mapping before attaching it to the parent.
 - Preserve the distinction between omitted and explicitly null nested
   contexts in the v3 adapters.
 - Include the repository metadata fixture in the standalone test image.

@@ -2,8 +2,7 @@
 
 ## Supported versions
 
-Security fixes are provided for the current release series. We support `0.1.x`
-until `0.2.0` is published, then `0.2.x`. Users on older releases should upgrade
+Security fixes are provided for the current release series. The current series is `0.3.x`. Users on older releases should upgrade
 to the latest release.
 
 ## Reporting a vulnerability

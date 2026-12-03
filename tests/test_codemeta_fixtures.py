@@ -4,8 +4,11 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from pydantic_codemeta import (
     CodeMeta,
+    CodeMetaV4,
     ComputerLanguage,
     Organization,
     Person,
@@ -45,11 +48,14 @@ def test_parse_full_fixture_with_multiple_authors() -> None:
     assert model.author[2].author.name == "Alex Doe"
 
 
-def test_repository_codemeta_round_trips_with_multiple_affiliations() -> None:
+@pytest.mark.parametrize("model_type", [CodeMeta, CodeMetaV4])
+def test_repository_codemeta_round_trips_with_multiple_affiliations(
+    model_type: type[CodeMeta],
+) -> None:
     metadata_path = Path(__file__).resolve().parents[1] / "codemeta.json"
     original = json.loads(metadata_path.read_text(encoding="utf-8"))
 
-    model = CodeMeta.from_jsonld(original)
+    model = model_type.from_jsonld(original)
 
     assert isinstance(model.author, Person)
     affiliations = model.author.affiliation
@@ -58,7 +64,7 @@ def test_repository_codemeta_round_trips_with_multiple_affiliations() -> None:
     assert all(isinstance(item, Organization) for item in affiliations)
     payload = model.to_jsonld()
     assert payload == original
-    assert CodeMeta.from_jsonld(payload) == model
+    assert model_type.from_jsonld(payload) == model
 
 
 def test_property_value_identifier_is_supported() -> None:
