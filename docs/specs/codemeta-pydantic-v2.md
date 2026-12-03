@@ -324,7 +324,14 @@ v3 context only during an explicit v3 conversion.
 `CodeMetaV4` defaults to `https://w3id.org/codemeta/4.0` and accepts only
 that exact string when the context is supplied. A v4 binding constrains the
 context and root type while preserving unknown properties. It does not
-convert documents from a different CodeMeta version.
+convert documents from a different CodeMeta version. The root context check
+applies to the document being loaded. For `softwareRequirements`,
+`softwareSuggestions`, and `hasSourceCode`, a nested object with an explicit
+4.0 context uses the v4 binding for that node. Other nested objects continue
+to use the version-neutral source-code model.
+
+A versioned model's context and a concrete model's type are frozen after
+construction. Assignment raises a Pydantic `ValidationError`.
 
 ### `@type`
 

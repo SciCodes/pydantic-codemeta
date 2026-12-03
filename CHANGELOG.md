@@ -17,9 +17,22 @@ rules and release process.
   CreativeWork build instructions alongside legacy string values.
 - `WebApplication` support in software application relationships and explicit
   DateTime value objects for v4 embargo dates.
+- The wheel ships a `py.typed` marker, and type checkers infer the exact
+  context string for each versioned model.
+
+### Fixed
+
+- Preserve nested v4 fields, including typed embargo dates, when serializing,
+  reparsing, or adapting source-code relationships. These relationships also
+  support `model_dump(serialize_as_any=True)` on Pydantic 2.8.
+- Preserve the distinction between omitted and explicitly null nested
+  contexts in the v3 adapters.
+- Include the repository metadata fixture in the standalone test image.
 
 ### Changed
 
+- Concrete model types and versioned contexts are frozen after construction.
+  Assigning to either field raises a Pydantic `ValidationError`.
 - Refresh the dependency lockfile to the latest compatible stable releases.
 
 ### Deprecated

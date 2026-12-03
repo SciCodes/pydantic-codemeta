@@ -73,13 +73,14 @@ jobs:
           python-version: "3.12"
 
       - name: Install packaging tools
-        run: python -m pip install build twine
+        run: python -m pip install build twine mypy
 
       - name: Build and check distributions
         run: |
           python -m build
           python -m twine check dist/*
-          unzip -p dist/*.whl pydantic_codemeta/py.typed > /dev/null
+          python -m pip install dist/*.whl
+          python -m mypy --strict tests/wheel_typing.py
 
   container:
     runs-on: ubuntu-latest

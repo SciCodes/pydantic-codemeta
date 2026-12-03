@@ -627,11 +627,36 @@ def test_base_does_not_add_legacy_serialization_helpers() -> None:
 def test_nested_source_code_preserves_version_fields(
     field: str, repeated: bool
 ) -> None:
-    dep = CodeMetaV4.from_jsonld({"encodingFormat": "text/plain"})
+    dep = CodeMetaV4.from_jsonld(
+        {
+            "encodingFormat": "text/plain",
+            "embargoEndDate": {
+                "@type": "schema:DateTime",
+                "@value": "2027-01-02T12:30:00Z",
+            },
+        }
+    )
     record = CodeMetaV3.from_jsonld({field: [dep] if repeated else dep})
     payload = record.to_jsonld()
     assert payload[field] == ([dep.to_jsonld()] if repeated else dep.to_jsonld())
-    assert CodeMetaV3.from_jsonld(payload).to_jsonld() == payload
+    reparsed = CodeMetaV3.from_jsonld(payload)
+    assert reparsed == record
+    assert reparsed.to_jsonld() == payload
+    assert codemeta_v3_to_codemeta(record).to_jsonld() == payload
+
+
+@pytest.mark.parametrize(
+    "field", ["softwareRequirements", "softwareSuggestions", "hasSourceCode"]
+)
+def test_nested_source_supports_pydantic_duck_serialization(field: str) -> None:
+    source = {field: {"name": "lib"}}
+    model = CodeMetaV3.from_jsonld(source)
+    assert (
+        model.model_dump(
+            mode="json", by_alias=True, exclude_unset=True, serialize_as_any=True
+        )
+        == source
+    )
 
 
 @pytest.mark.parametrize("context", [{}, {"@context": None}])

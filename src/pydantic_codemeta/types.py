@@ -2,20 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date, datetime
-from typing import Annotated, Literal, TypeAlias
+from typing import TYPE_CHECKING, Annotated, Literal, TypeAlias
 
 from pydantic import (
     BeforeValidator,
+    Discriminator,
     Field,
     SerializeAsAny,
     StrictBool,
     StrictFloat,
     StrictInt,
+    Tag,
     field_validator,
 )
 
 from .base import JsonLdContext, PropertyValue, RawJsonObject, Thing
+
+if TYPE_CHECKING:
+    from .codemeta import CodeMetaV4
 
 
 def _parse_iso_date(value: object) -> date | str | None:
@@ -204,6 +210,22 @@ class ScholarlyArticle(CreativeWork):
     )
 
 
+def _source_binding(value: object) -> str:
+    from .codemeta import CODEMETA_V4_CONTEXT, CodeMetaV4
+
+    if isinstance(value, Mapping):
+        context = value.get("@context", value.get("context"))
+        return "v4" if context == CODEMETA_V4_CONTEXT else "source"
+    return "v4" if isinstance(value, CodeMetaV4) else "source"
+
+
+_SourceNode: TypeAlias = Annotated[
+    Annotated["CodeMetaV4", Tag("v4")] | Annotated["SoftwareSourceCode", Tag("source")],
+    Discriminator(_source_binding),
+]
+_SourceReference: TypeAlias = _SourceNode | str | list[_SourceNode | str] | None
+
+
 class SoftwareSourceCode(CreativeWork):
     """Stable, version-neutral SoftwareSourceCode information model."""
 
@@ -242,9 +264,7 @@ class SoftwareSourceCode(CreativeWork):
     )
     release_notes: str | list[str] | None = Field(None, alias="releaseNotes")
     software_help: _CreativeWorkReference = Field(None, alias="softwareHelp")
-    software_requirements: SerializeAsAny[
-        SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
-    ] = Field(None, alias="softwareRequirements")
+    software_requirements: _SourceReference = Field(None, alias="softwareRequirements")
     software_version: str | None = Field(None, alias="softwareVersion")
     storage_requirements: str | list[str] | None = Field(
         None, alias="storageRequirements"
@@ -269,9 +289,7 @@ class SoftwareSourceCode(CreativeWork):
     )
     embargo_end_date: _DateOrString = Field(None, alias="embargoEndDate")
     funding: _GrantReference | list[_GrantReference] | None = None
-    has_source_code: SerializeAsAny[
-        SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
-    ] = Field(None, alias="hasSourceCode")
+    has_source_code: _SourceReference = Field(None, alias="hasSourceCode")
     is_source_code_of: (
         SoftwareApplication
         | WebApplication
@@ -284,9 +302,7 @@ class SoftwareSourceCode(CreativeWork):
     reference_publication: (
         ScholarlyArticle | str | list[ScholarlyArticle | str] | None
     ) = Field(None, alias="referencePublication")
-    software_suggestions: SerializeAsAny[
-        SoftwareSourceCode | str | list[SoftwareSourceCode | str] | None
-    ] = Field(None, alias="softwareSuggestions")
+    software_suggestions: _SourceReference = Field(None, alias="softwareSuggestions")
 
 
 class SoftwareApplication(CreativeWork):
@@ -335,7 +351,6 @@ MediaObject.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 DataFeed.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 Review.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 ScholarlyArticle.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
-SoftwareSourceCode.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 SoftwareApplication.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 WebApplication.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)
 Role.model_rebuild(_types_namespace=_MODEL_TYPES_NAMESPACE)

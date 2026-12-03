@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, Field, JsonValue
 
+from . import types
 from .base import JsonLdContext, RawJsonObject
 from .normalization import migrate_legacy_codemeta, normalize_jsonld_context
 from .types import SoftwareSourceCode, _DateOrString
@@ -78,7 +79,7 @@ class CodeMetaV3(CodeMeta):
     raw JSON extras remain open. Direct validation performs no transforms.
     """
 
-    context: Literal[CODEMETA_V3_CONTEXT] = Field(
+    context: Literal["https://w3id.org/codemeta/3.0"] = Field(
         CODEMETA_V3_CONTEXT, alias="@context", frozen=True
     )
 
@@ -95,7 +96,7 @@ class CodeMetaV3(CodeMeta):
 class CodeMetaV4(CodeMeta):
     """Open software source code binding for the CodeMeta 4.0 context."""
 
-    context: Literal[CODEMETA_V4_CONTEXT] = Field(
+    context: Literal["https://w3id.org/codemeta/4.0"] = Field(
         CODEMETA_V4_CONTEXT, alias="@context", frozen=True
     )
     encoding_format: str | list[str] | None = Field(None, alias="encodingFormat")
@@ -103,6 +104,11 @@ class CodeMetaV4(CodeMeta):
         _DateOrString
         | Annotated[RawJsonObject, AfterValidator(_validate_date_value_object)]
     ) = Field(None, alias="embargoEndDate")
+
+
+# Source-code relationships can contain a versioned node recursively.
+for _model in (SoftwareSourceCode, CodeMeta, CodeMetaV3, CodeMetaV4):
+    _model.model_rebuild(_types_namespace={**vars(types), "CodeMetaV4": CodeMetaV4})
 
 
 def codemeta_v3_to_codemeta(model: CodeMetaV3) -> CodeMeta:
